@@ -1,4 +1,4 @@
-# Compliance Obligations Tracker
+# Compliance Obligations Tracker | RegTech platform
 
 Seguimiento de obligaciones de compliance de una empresa: qué presentar, cuándo vence, en qué estado y con qué documentación. Backend con reglas de dominio aisladas (máquina de estados, invariante doc-gated, overdue derivado, audit trail, dato sensible enmascarado, concurrencia con optimistic lock) y frontend Next.js con i18n es/en.
 
