@@ -1,10 +1,10 @@
-# DECISIONS.md
+# Technical decisions
 
-Documento para la defensa técnica. El detalle cronológico de cada decisión está en `registro-decisiones.md`.
+This document summarizes the architecture and trade-offs for technical review. The [decision log](registro-decisiones.md) records each decision in chronological order.
 
-## Arquitectura
+## Architecture
 
-### Backend (capas)
+### Backend layers
 
 ```
 interfaces/http  →  application/use_cases  →  domain
@@ -12,52 +12,50 @@ interfaces/http  →  application/use_cases  →  domain
                   infrastructure/repositories  →  Postgres
 ```
 
-- **Dominio** (`domain/`): entidades, value objects, servicios puros (state machine, overdue, masking). Sin imports de FastAPI ni SQLAlchemy.
-- **Application** (`application/`): un use case por operación; ports como Protocols para repos.
-- **Infrastructure** (`infrastructure/`): modelos ORM, repos Postgres, optimistic lock en el `UPDATE`.
-- **Interfaces** (`interfaces/http/`): rutas, schemas Pydantic, mappers, modelo de error. Sin reglas de negocio.
+- **Domain** (`domain/`) contains entities, value objects, and pure services for state transitions, overdue calculation, and masking. It has no FastAPI or SQLAlchemy imports.
+- **Application** (`application/`) has one use case per operation. Repository ports are Python protocols.
+- **Infrastructure** (`infrastructure/`) contains ORM models and PostgreSQL repositories. Repository updates enforce optimistic locking.
+- **Interfaces** (`interfaces/http/`) contains routes, Pydantic schemas, mappers, and the error model. Business rules live in the domain.
 
-**Alternativa descartada:** controllers + service layer genérico + unit-of-work. Más capas sin beneficio en un scope chico.
+A generic service layer with separate controllers and a unit of work would add layers with little benefit for this scope.
 
-### Frontend (features)
+### Frontend features
 
-- **Server Components** para lecturas (dashboard, detalle).
-- **Server Actions** para mutaciones (crear, editar, cambiar estado, borrar).
-- **`features/obligations/api.ts`**: cliente HTTP; no replica reglas de dominio.
-- **`valid_transitions` y `can_submit` vienen del backend**; el front solo renderiza y deshabilita botones.
+- Server Components read data for the dashboard and detail pages.
+- Server Actions handle creation, editing, status changes, and deletion.
+- The client in `features/obligations/api.ts` calls the HTTP API. Domain rules remain in the backend.
+- The backend supplies `valid_transitions` and `can_submit`. The frontend uses those values to render and disable controls.
 
-**Alternativa descartada:** next-intl u otra librería i18n. Diccionario propio mínimo (decisión 016).
+A small local dictionary meets the localization needs without a dependency such as next-intl (decision 016).
 
-### Qué dejé afuera a propósito
+### Out of scope
 
-- Autenticación y roles.
-- CI/CD, deploy a producción.
-- Upload real de documentos (mock con `filename` + `mock_url`).
-- Paginación, búsqueda, recordatorios por email.
-- Migraciones formales (Alembic); uso `create_all()` al arrancar.
-- Controllers HTTP separados de las rutas.
+- Authentication and roles.
+- CI/CD and production infrastructure beyond the hosted demo.
+- Real file uploads. Attachments use `filename` and `mock_url`.
+- Pagination, search, and email reminders.
+- Formal migrations with Alembic. Startup calls `create_all()`.
+- Separate HTTP controllers.
 
----
+## API contract
 
-## Contrato de API
+OpenAPI documentation is available at `/docs`.
 
-OpenAPI en `/docs`. Resumen:
-
-| Método | Ruta | Body clave | Respuesta |
-|--------|------|------------|-----------|
+| Method | Route | Key request fields | Response |
+|--------|-------|--------------------|----------|
 | `GET` | `/dashboard` | — | KPIs |
-| `GET` | `/obligations?status=` | — | lista (taxId enmascarado) |
-| `POST` | `/obligations` | type, title, owner, due_date, company_tax_id | detalle |
-| `GET` | `/obligations/{id}` | — | detalle + audit + valid_transitions + can_submit |
-| `PUT` | `/obligations/{id}` | campos + **version** | detalle |
+| `GET` | `/obligations?status=` | — | List with masked tax IDs |
+| `POST` | `/obligations` | `type`, `title`, `owner`, `due_date`, `company_tax_id` | Obligation details |
+| `GET` | `/obligations/{id}` | — | Details with audit history, `valid_transitions`, and `can_submit` |
+| `PUT` | `/obligations/{id}` | Updated fields and `version` | Obligation details |
 | `DELETE` | `/obligations/{id}` | — | 204 |
-| `PATCH` | `/obligations/{id}/status` | status + **version** | detalle |
-| `POST` | `/obligations/{id}/documents` | filename, mock_url | documento |
+| `PATCH` | `/obligations/{id}/status` | `status` and `version` | Obligation details |
+| `POST` | `/obligations/{id}/documents` | `filename`, `mock_url` | Document |
 
-**Errores** (todas las rutas): `{"error": {"code": "...", "message": "..."}}`
+All routes return errors in the format `{"error": {"code": "...", "message": "..."}}`.
 
-| code | HTTP |
-|------|------|
+| Code | HTTP status |
+|------|-------------|
 | `not_found` | 404 |
 | `conflict` | 409 |
 | `invalid_transition` | 422 |
@@ -65,46 +63,34 @@ OpenAPI en `/docs`. Resumen:
 | `invalid_company_tax_id` | 422 |
 | `validation_error` | 422 |
 
----
+## Overdue calculation
 
-## Overdue
+- `domain/services/overdue.py` marks an obligation overdue when `due_date < today` and its status is neither `submitted` nor `done`.
+- List and detail views compute the overdue flag when reading the obligation.
+- The upcoming KPI covers a seven-day window and excludes overdue and terminal obligations (decision 010).
 
-- **Dónde vive:** `domain/services/overdue.py`.
-- **Regla:** `due_date < today` y status no es `submitted` ni `done`.
-- **No se persiste** como estado ni columna; se calcula en listado y detalle.
-- **Próximas a vencer (KPI):** ventana de 7 días, excluyendo vencidas y terminales (decisión 010).
+## Concurrency
 
----
+- Optimistic locking uses the `version` field.
+- The repository increments `version` in one `UPDATE ... WHERE version = expected`. If `rowcount == 0`, it raises `ConcurrencyConflictError`, which maps to HTTP 409.
+- The client sends the expected `version` in the body of `PUT` and `PATCH /status`.
+- An `If-Match` header follows the REST convention more closely but would add frontend complexity for this scope.
 
-## Concurrencia
+## Sensitive data (`companyTaxId`)
 
-- **Estrategia:** optimistic locking con campo `version`.
-- **Dónde:** el repo incrementa `version` en un solo `UPDATE ... WHERE version = expected`; si `rowcount == 0` → `ConcurrencyConflictError` → HTTP 409.
-- **Cliente envía** `version` en body de `PUT` y `PATCH /status`.
-- **Alternativa descartada:** header `If-Match` (más estándar REST, pero más fricción para el front en este scope).
+- The database stores the full value.
+- API reads expose only `company_tax_id_masked` (`••••6789`).
+- `change_status` logs the obligation ID and the statuses. An integration test verifies that logs omit the tax ID.
+- Soft deletion sets `deleted_at` and clears `company_tax_id` in the same update (decision 023).
+- Users must re-enter the full tax ID when editing. The form displays the masked value for reference (decision 021).
 
----
+## AI usage (Cursor)
 
-## Dato sensible (`companyTaxId`)
+I used AI for scaffolding, tests, and implementation and reviewed its output before accepting it. Here are four corrections I made.
 
-- **Persistencia:** valor completo en DB.
-- **Lecturas API:** solo `company_tax_id_masked` (`••••6789`); el campo crudo nunca se serializa.
-- **Logs:** `change_status` loguea id y estados, nunca el taxId; test de integración lo verifica.
-- **Soft delete:** se marca `deleted_at` y se vacía `company_tax_id` en el mismo UPDATE (decisión 023).
-- **Edición:** el usuario debe reingresar el taxId completo; no se puede enviar el valor enmascarado (decisión 021).
+1. **Tax ID editing.** The form would have sent the masked value when the field was blank, overwriting the stored tax ID. I removed that fallback and required the full value on edits.
+2. **Duplicate version increments.** The generated `ChangeStatusUseCase` and repository both incremented `version`. I removed the increment from the use case so the repository owns the atomic update.
+3. **Deletion and audit history.** The assistant suggested hard deletion to align with the ER diagram. I chose soft deletion with tax ID anonymization to preserve audit history and remove sensitive data from deleted rows.
+4. **The `_latest_created` route helper.** The helper looked up the most recently created row for the response. I replaced it with the obligation already returned by the creation use case.
 
----
-
-## Uso de IA (Cursor)
-
-Usé IA para scaffolding, tests y acelerar implementación. **No acepté output sin revisar.** Ejemplos concretos donde corregí o rechacé:
-
-1. **TaxId en edición:** el formulario enviaba el valor enmascarado al backend si el campo quedaba vacío, lo que hubiera corrompido el dato. Rechacé el fallback; el taxId es obligatorio al editar y se muestra el enmascarado solo como referencia.
-
-2. **Version duplicada en `ChangeStatusUseCase`:** la IA incrementaba `version` en el use case y también en el repo. Quité el incremento manual del use case; solo el repo lo hace atómicamente en el `UPDATE`.
-
-3. **Soft delete vs hard delete:** la IA sugirió hard delete para alinear con el ER. Elegí soft delete + anonimizar taxId para conservar audit trail sin dejar el dato sensible en filas borradas.
-
-4. **Helper `_latest_created` en rutas:** generaba el detalle buscando la última fila creada. Lo reemplacé por retornar la obligación que ya devuelve el use case de creación.
-
-El log completo de decisiones y correcciones está en `registro-decisiones.md`.
+See the [decision log](registro-decisiones.md) for the full record.

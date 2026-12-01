@@ -1,18 +1,18 @@
 # Compliance Obligations Tracker | RegTech platform
 
-**[Demo en vivo](https://compliance-obligations-tracker-demo.onrender.com/)**
+**[Live demo](https://compliance-obligations-tracker-demo.onrender.com/)**
 
-Seguimiento de obligaciones de compliance de una empresa: qué presentar, cuándo vence, en qué estado y con qué documentación. Backend con reglas de dominio aisladas (máquina de estados, invariante doc-gated, overdue derivado, audit trail, dato sensible enmascarado, concurrencia con optimistic lock) y frontend Next.js con i18n es/en.
+Track what your company needs to file, when it is due, its current status, and its supporting documents. The backend isolates the rules for status transitions, document requirements, overdue calculation, audit history, tax ID masking, and optimistic locking. The Next.js frontend supports English and Spanish.
 
-Ayuda a las empresas a gestionar sus obligaciones legales y regulatorias, realizar el seguimiento de los vencimientos, asignar responsabilidades, gestionar la documentación de respaldo y mantener un historial auditable de las actividades de cumplimiento normativo.
+Assign owners to legal and regulatory obligations and keep an auditable history of compliance activity.
 
 ## How to run
 
-**Requisitos.** Python 3.11 o posterior, Node.js 22 (desde 22.13) o 24 con npm, y Docker en ejecución con Docker Compose.
+**Requirements.** Python 3.11 or later, Node.js 22.13+ or 24 with npm, and Docker running with Docker Compose.
 
-### Backend y base de datos
+### Backend and database
 
-Desde la raíz del repositorio, ejecutá estos comandos en una terminal.
+Run these commands in a terminal from the repository root.
 
 ```bash
 cd backend
@@ -22,11 +22,11 @@ docker compose up -d --wait db
 .venv/bin/uvicorn src.main:app --reload
 ```
 
-El backend se conecta al PostgreSQL local de Docker Compose y crea las tablas al arrancar. Para usar otra base de datos, configurá `DATABASE_URL` antes de iniciar Uvicorn. Podés verificar el servicio en [`/health`](http://localhost:8000/health) y consultar la API en [Swagger UI](http://localhost:8000/docs).
+The backend connects to the local PostgreSQL instance from Docker Compose and creates its tables on startup. Set `DATABASE_URL` before starting Uvicorn to use a different database. Check [`/health`](http://localhost:8000/health) and explore the API in [Swagger UI](http://localhost:8000/docs).
 
 ### Frontend
 
-Dejá el backend en ejecución y abrí otra terminal en la raíz del repositorio.
+Leave the backend running and open another terminal at the repository root.
 
 ```bash
 cd frontend
@@ -35,87 +35,87 @@ cp .env.local.example .env.local
 npm run dev
 ```
 
-Abrí [http://localhost:3000](http://localhost:3000). La app redirige a `/es` y se conecta a la API en `http://localhost:8000`. Si la API corre en otra dirección, ajustá `NEXT_PUBLIC_API_URL` en `.env.local`.
+Open [http://localhost:3000](http://localhost:3000). The app redirects to `/es` and connects to the API at `http://localhost:8000`. If the API runs at a different address, set `NEXT_PUBLIC_API_URL` in `.env.local`.
 
-### Datos de demostración
+### Demo data
 
-Con el backend en ejecución, corré este comando desde la raíz del repositorio para cargar las cuatro obligaciones ficticias de [`backend/demo-obligations.json`](backend/demo-obligations.json).
+With the backend running, run this command from the repository root to load the four fictional obligations in [`backend/demo-obligations.json`](backend/demo-obligations.json).
 
 ```bash
 python3 backend/load_demo.py
 ```
 
-Recargá el dashboard para ver las obligaciones. Todas se crean en estado `pending`. Las fechas del ejemplo son fijas y podés ajustarlas en el JSON antes de cargarlo. Cada ejecución agrega cuatro registros nuevos.
+Reload the dashboard to see the obligations. Each run creates four new records in the `pending` state. You can adjust the fixed sample dates in the JSON before loading it.
 
-### Despliegue de la demo
+### Demo deployment
 
-El Blueprint [`render.yaml`](render.yaml) despliega el frontend y la API en un único servicio Docker. Al arrancar, crea una base SQLite temporal y carga los cuatro registros ficticios. La demo es compartida y los cambios se pierden al reiniciar el servicio.
+The [Render Blueprint](render.yaml) deploys the frontend and API in a single Docker service. On startup, the service creates a temporary SQLite database and loads four fictional records. The demo is shared and resets when the service restarts.
 
-Para probar esa misma configuración localmente, ejecutá desde la raíz del repositorio:
+Run the following commands from the repository root to try the same configuration locally.
 
 ```bash
 docker build -t compliance-tracker-demo .
 docker run --rm -p 3000:3000 compliance-tracker-demo
 ```
 
-Abrí [http://localhost:3000](http://localhost:3000). Para publicar la demo, creá un Blueprint en Render y elegí el repositorio y la rama que contiene `render.yaml`.
+Open [http://localhost:3000](http://localhost:3000). To publish a demo instance, create a Blueprint in Render and select the repository and branch containing `render.yaml`.
 
 ## Stack
 
-- **Backend:** FastAPI + Pydantic + SQLAlchemy + PostgreSQL (SQLite en tests y en el contenedor demo). Capas: `domain` → `application` → `infrastructure` + `interfaces/http`.
-- **Frontend:** Next.js (App Router) + React + TS strict + Tailwind. Server Components por defecto, Server Actions para mutaciones. i18n propio (sin librería).
+- **Backend** uses FastAPI, Pydantic, SQLAlchemy, and PostgreSQL, with SQLite for tests and the demo container. Layers follow `domain` → `application` → `infrastructure` + `interfaces/http`.
+- **Frontend** uses Next.js (App Router), React, strict TypeScript, and Tailwind. It uses Server Components by default, Server Actions for mutations, and a local translation dictionary.
 
-## Estructura
+## Project structure
 
 ```
 backend/src/
-  domain/            reglas de negocio puras (sin HTTP, sin DB)
+  domain/            pure business rules with no HTTP or database dependencies
     entities/        Obligation, Document, AuditEvent
     value_objects/   Status, ObligationType, CompanyTaxId
-    services/        state machine, overdue, tax id masking
-    errors/          errores de dominio
-  application/       casos de uso + ports (interfaces de repos) + DTOs
-  infrastructure/    modelos SQLAlchemy, repos Postgres, session, logging
-  interfaces/http/   rutas FastAPI, schemas, mappers, modelo de error
+    services/        state machine, overdue calculation, tax ID masking
+    errors/          domain errors
+  application/       use cases, repository ports, and DTOs
+  infrastructure/    SQLAlchemy models, PostgreSQL repositories, sessions, logging
+  interfaces/http/   FastAPI routes, schemas, mappers, error model
   config/            settings + logging
   main.py            entrypoint (create_app)
 
 frontend/src/
-  app/[locale]/            páginas (dashboard, detalle, crear, editar) + loading/error
-  features/obligations/    api client, server actions, formulario
-  components/              primitivas UI
-  i18n/                    diccionarios es/en + provider
-  lib/                     http-client + tipos
-  middleware.ts            redirección de locale
+  app/[locale]/            dashboard, detail, create, and edit pages plus loading and error states
+  features/obligations/    API client, Server Actions, form
+  components/              UI primitives
+  i18n/                    English and Spanish dictionaries and provider
+  lib/                     HTTP client and types
+  middleware.ts            locale redirect
 ```
 
-## Diagramas
+## Diagrams
 
-### Arquitectura (capas + patrones)
+### Architecture (layers and patterns)
 
-![Diagrama de arquitectura](docs/diagrams/01-architecture.png)
+![Architecture diagram](docs/diagrams/01-architecture.png)
 
-Fuente editable: [`docs/diagrams/01-architecture.excalidraw`](docs/diagrams/01-architecture.excalidraw)
+Editable source is available in [`docs/diagrams/01-architecture.excalidraw`](docs/diagrams/01-architecture.excalidraw).
 
-### Máquina de estados
+### State machine
 
 <p align="center">
-  <img src="docs/diagrams/02-state-machine.png" alt="Diagrama de máquina de estados" width="720" />
+  <img src="docs/diagrams/02-state-machine.png" alt="State machine diagram" width="720" />
 </p>
 
-Fuente editable: [`docs/diagrams/02-state-machine.excalidraw`](docs/diagrams/02-state-machine.excalidraw)
+Editable source is available in [`docs/diagrams/02-state-machine.excalidraw`](docs/diagrams/02-state-machine.excalidraw).
 
-`overdue` no es un estado persistido: se deriva de `due_date` y `status` (ver reglas de dominio).
+The domain derives `overdue` from `due_date` and `status`.
 
-## Modelo de datos (3 tablas)
+## Data model (three tables)
 
-| Tabla | Campos | Relación |
+| Table | Fields | Relationship |
 |-------|--------|----------|
 | `obligations` | `id` · `type` · `title` · `description` · `status` · `due_date` · `owner` · `requires_document` · `company_tax_id` · `version` · `created_at` · `updated_at` · `deleted_at` | — |
-| `documents` | `id` · `obligation_id` (FK) · `filename` · `mock_url` · `created_at` | una obligación **tiene** documentos |
-| `audit_events` | `id` · `obligation_id` (FK) · `from_status` · `to_status` · `changed_at` | una obligación **registra** eventos |
+| `documents` | `id` · `obligation_id` (FK) · `filename` · `mock_url` · `created_at` | an obligation **has** documents |
+| `audit_events` | `id` · `obligation_id` (FK) · `from_status` · `to_status` · `changed_at` | an obligation **records** events |
 
-`company_tax_id` se guarda completo, se expone enmascarado (`••••6789`) y nunca se loguea. Al hacer soft delete se marca `deleted_at` y se anonimiza `company_tax_id`, preservando el audit trail.
+The database stores the full `company_tax_id`. API responses expose a masked value (`••••6789`), and logs omit the tax ID. Soft deletion sets `deleted_at` and clears `company_tax_id` while preserving audit history.
 
 ```mermaid
 erDiagram
@@ -155,41 +155,41 @@ erDiagram
     }
 ```
 
-## Reglas de dominio (dónde viven)
+## Domain rules
 
-| Regla | Ubicación |
+| Rule | Location |
 |-------|-----------|
-| Máquina de estados (`pending → in_progress → submitted → done` + rework/reopen) | `domain/value_objects/status.py` + `domain/services/state_machine.py` |
-| Invariante doc-gated (no `submitted` sin documento si `requires_document`) | `domain/services/state_machine.py` |
-| Overdue derivado (no es un estado guardado) | `domain/services/overdue.py` |
-| Enmascarado del tax id | `domain/value_objects/company_tax_id.py` + `domain/services/tax_id_masking.py` |
-| Audit trail (de→a + timestamp) | `application/use_cases/change_status.py` |
-| Concurrencia (optimistic lock por `version`) | `infrastructure/repositories/postgres_obligation_repository.py` |
+| State machine (`pending → in_progress → submitted → done` + rework and reopening) | `domain/value_objects/status.py` + `domain/services/state_machine.py` |
+| Document requirement (`submitted` requires an attachment when `requires_document` is true) | `domain/services/state_machine.py` |
+| Derived overdue flag | `domain/services/overdue.py` |
+| Tax ID masking | `domain/value_objects/company_tax_id.py` + `domain/services/tax_id_masking.py` |
+| Audit trail (previous and new status plus timestamp) | `application/use_cases/change_status.py` |
+| Concurrency (optimistic locking via `version`) | `infrastructure/repositories/postgres_obligation_repository.py` |
 
-Ninguna regla vive en el handler HTTP: las rutas solo traducen HTTP ↔ use case ↔ DTO.
+HTTP handlers translate between HTTP requests, use cases, and DTOs. The domain enforces business rules.
 
 ## API
 
-| Método | Ruta | Descripción |
+| Method | Route | Description |
 |--------|------|-------------|
 | `GET` | `/health` | healthcheck |
-| `GET` | `/dashboard` | KPIs (total, por estado, vencidas, próximas) |
-| `GET` | `/obligations?status=` | listado (filtro opcional por estado) |
-| `POST` | `/obligations` | crear |
-| `GET` | `/obligations/{id}` | detalle (campos + audit + transiciones válidas + can_submit) |
-| `PUT` | `/obligations/{id}` | editar (requiere `version`) |
+| `GET` | `/dashboard` | KPIs for total, by status, overdue, and upcoming obligations |
+| `GET` | `/obligations?status=` | List with an optional status filter |
+| `POST` | `/obligations` | Create |
+| `GET` | `/obligations/{id}` | Details, audit history, valid transitions, and `can_submit` |
+| `PUT` | `/obligations/{id}` | Update (requires `version`) |
 | `DELETE` | `/obligations/{id}` | soft delete |
-| `PATCH` | `/obligations/{id}/status` | cambiar estado (requiere `version`) |
-| `POST` | `/obligations/{id}/documents` | adjuntar documento (mock) |
+| `PATCH` | `/obligations/{id}/status` | Change status (requires `version`) |
+| `POST` | `/obligations/{id}/documents` | Attach a mock document |
 
-Modelo de error consistente: `{"error": {"code": "...", "message": "..."}}`. Códigos: `not_found` (404), `conflict` (409), `invalid_transition` / `document_required` / `invalid_company_tax_id` / `validation_error` (422). Docs OpenAPI en `/docs`.
+All errors use `{"error": {"code": "...", "message": "..."}}`. Codes include `not_found` (404), `conflict` (409), `invalid_transition` / `document_required` / `invalid_company_tax_id` / `validation_error` (422). OpenAPI documentation is available at `/docs`.
 
 ## Tests
 
-Desde la raíz del repositorio, ejecutá cada bloque en una terminal separada con las dependencias que instalaste en «How to run».
+Run each block in a separate terminal from the repository root after installing the dependencies under [How to run](#how-to-run).
 
 ```bash
-# Backend (unit de dominio + integración HTTP sobre SQLite in-memory)
+# Backend (domain unit tests and HTTP integration tests with in-memory SQLite)
 cd backend
 .venv/bin/python -m pytest
 ```
@@ -200,32 +200,31 @@ cd frontend
 npm test
 ```
 
-Los tests de backend no necesitan Postgres levantado (usan SQLite in-memory con `StaticPool`).
+Backend tests use in-memory SQLite with `StaticPool`.
 
-## Qué dejé afuera (no me dio tiempo :p)
+## Out of scope
 
-- Autenticación, roles y multi-tenant.
-- CI (lint + test en pipeline), deploy a producción.
-- Upload real de documentos (solo mock).
-- Paginación, búsqueda y recordatorios.
-- Migraciones con Alembic (`create_all()` al arrancar).
-- Cobertura exhaustiva; tests de comportamiento clave nómás.
+- Authentication, roles, and multi-tenancy.
+- Continuous integration and production infrastructure beyond the demo.
+- Actual document uploads (the app uses mock attachments).
+- Pagination, search, and reminders.
+- Alembic migrations (the backend uses `create_all()` on startup).
+- Exhaustive test coverage (tests focus on key behaviors).
 
-Detalle de arquitectura y trade-offs en `DECISIONS.md`.
+See [DECISIONS.md](DECISIONS.md) for architecture and trade-offs.
 
-## Próximamente
+## Planned improvements
 
-- CI en GitHub Actions (pytest + vitest + lint).
-- Paginación en listado y filtros extra (por tipo).
-- Auth simple (API key o sesión básica).
-- Confirmación antes de borrar; mensajes de error i18n en toda la UI (hoy parcialmente inline).
+- CI with GitHub Actions (pytest + vitest + lint).
+- Pagination and additional filters, including obligation type.
+- Basic authentication with API keys or sessions.
+- Delete confirmation and consistent localization of UI error messages.
 
-## Decisiones
+## Decisions
 
-- **`DECISIONS.md`**: documento para la defensa (arquitectura, API, overdue, concurrencia, dato sensible, uso de IA).
-- `decisiones-tecnicas.md`: resumen breve de alto nivel.
-- `registro-decisiones.md`: log de auditoría con cada decisión puntual durante el desarrollo.
+- [Technical decisions](DECISIONS.md) cover architecture, the API, overdue rules, concurrency, sensitive data, and AI usage.
+- [Decision log](registro-decisiones.md) records the decisions and corrections made during development.
 
-## Licencia
+## License
 
-Este proyecto se distribuye bajo la licencia MIT.
+This project is distributed under the MIT License.

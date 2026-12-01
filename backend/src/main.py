@@ -22,9 +22,9 @@ def create_app() -> FastAPI:
         title="Compliance Obligations Tracker",
         version="0.1.0",
         description=(
-            "API para seguir obligaciones de compliance: CRUD, cambio de estado "
-            "con máquina de estados, invariante doc-gated, overdue derivado y "
-            "audit trail. El companyTaxId se expone siempre enmascarado."
+            "API for tracking compliance obligations, including CRUD, status transitions, "
+            "document requirements, overdue calculation, and an audit trail. "
+            "API responses always mask the company tax ID."
         ),
         lifespan=lifespan,
     )
