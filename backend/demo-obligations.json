@@ -1,0 +1,36 @@
+[
+  {
+    "type": "annual_report",
+    "title": "Informe anual de la empresa demo",
+    "description": "Preparar el informe y adjuntar una copia de la presentación.",
+    "owner": "Legal",
+    "due_date": "2026-11-15",
+    "company_tax_id": "DEMO-0001",
+    "requires_document": true
+  },
+  {
+    "type": "franchise_tax",
+    "title": "Pago de impuesto de franquicia demo",
+    "description": "Revisar el importe y adjuntar el comprobante de pago.",
+    "owner": "Finanzas",
+    "due_date": "2026-12-08",
+    "company_tax_id": "DEMO-0001",
+    "requires_document": true
+  },
+  {
+    "type": "boi_report",
+    "title": "Revisión de beneficiarios finales demo",
+    "owner": "Compliance",
+    "due_date": "2027-02-15",
+    "company_tax_id": "DEMO-0001",
+    "requires_document": false
+  },
+  {
+    "type": "registered_agent_renewal",
+    "title": "Renovación de agente registrado demo",
+    "owner": "Operaciones",
+    "due_date": "2027-03-01",
+    "company_tax_id": "DEMO-0001",
+    "requires_document": false
+  }
+]

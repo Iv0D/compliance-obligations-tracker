@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: compliance-obligations-tracker-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /es

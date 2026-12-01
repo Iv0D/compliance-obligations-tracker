@@ -22,8 +22,6 @@ docker compose up -d --wait db
 
 El backend se conecta al PostgreSQL local de Docker Compose y crea las tablas al arrancar. Para usar otra base de datos, configurá `DATABASE_URL` antes de iniciar Uvicorn. Podés verificar el servicio en [`/health`](http://localhost:8000/health) y consultar la API en [Swagger UI](http://localhost:8000/docs).
 
-Si `pyexpat` falla en macOS con Python de Homebrew, ejecutá `export DYLD_LIBRARY_PATH="$(brew --prefix expat)/lib:${DYLD_LIBRARY_PATH:-}"` antes de volver a intentar el comando que falló.
-
 ### Frontend
 
 Dejá el backend en ejecución y abrí otra terminal en la raíz del repositorio.
@@ -37,9 +35,32 @@ npm run dev
 
 Abrí [http://localhost:3000](http://localhost:3000). La app redirige a `/es` y se conecta a la API en `http://localhost:8000`. Si la API corre en otra dirección, ajustá `NEXT_PUBLIC_API_URL` en `.env.local`.
 
+### Datos de demostración
+
+Con el backend en ejecución, corré este comando desde la raíz del repositorio para cargar las cuatro obligaciones ficticias de [`backend/demo-obligations.json`](backend/demo-obligations.json).
+
+```bash
+python3 backend/load_demo.py
+```
+
+Recargá el dashboard para ver las obligaciones. Todas se crean en estado `pending`. Las fechas del ejemplo son fijas y podés ajustarlas en el JSON antes de cargarlo. Cada ejecución agrega cuatro registros nuevos.
+
+### Despliegue de la demo
+
+El Blueprint [`render.yaml`](render.yaml) despliega el frontend y la API en un único servicio Docker. Al arrancar, crea una base SQLite temporal y carga los cuatro registros ficticios. La demo es compartida y los cambios se pierden al reiniciar el servicio.
+
+Para probar esa misma configuración localmente, ejecutá desde la raíz del repositorio:
+
+```bash
+docker build -t compliance-tracker-demo .
+docker run --rm -p 3000:3000 compliance-tracker-demo
+```
+
+Abrí [http://localhost:3000](http://localhost:3000). Para publicar la demo, creá un Blueprint en Render y elegí el repositorio y la rama que contiene `render.yaml`.
+
 ## Stack
 
-- **Backend:** FastAPI + Pydantic + SQLAlchemy + PostgreSQL (SQLite en tests). Capas: `domain` → `application` → `infrastructure` + `interfaces/http`.
+- **Backend:** FastAPI + Pydantic + SQLAlchemy + PostgreSQL (SQLite en tests y en el contenedor demo). Capas: `domain` → `application` → `infrastructure` + `interfaces/http`.
 - **Frontend:** Next.js (App Router) + React + TS strict + Tailwind. Server Components por defecto, Server Actions para mutaciones. i18n propio (sin librería).
 
 ## Estructura
@@ -163,15 +184,18 @@ Modelo de error consistente: `{"error": {"code": "...", "message": "..."}}`. Có
 
 ## Tests
 
+Desde la raíz del repositorio, ejecutá cada bloque en una terminal separada con las dependencias que instalaste en «How to run».
+
 ```bash
 # Backend (unit de dominio + integración HTTP sobre SQLite in-memory)
 cd backend
-export DYLD_LIBRARY_PATH="/opt/homebrew/opt/expat/lib:${DYLD_LIBRARY_PATH:-}"
-.venv/bin/pytest                           # 24 passed
+.venv/bin/python -m pytest
+```
 
+```bash
 # Frontend (Vitest + Testing Library)
 cd frontend
-npm test                                   # flujo del formulario
+npm test
 ```
 
 Los tests de backend no necesitan Postgres levantado (usan SQLite in-memory con `StaticPool`).
@@ -190,7 +214,6 @@ Detalle de arquitectura y trade-offs en `DECISIONS.md`.
 ## Próximamente
 
 - CI en GitHub Actions (pytest + vitest + lint).
-- Deploy (backend + front) y seed de datos demo.
 - Paginación en listado y filtros extra (por tipo).
 - Auth simple (API key o sesión básica).
 - Confirmación antes de borrar; mensajes de error i18n en toda la UI (hoy parcialmente inline).
