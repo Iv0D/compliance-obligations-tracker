@@ -38,7 +38,7 @@ export function LocaleSwitcher() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label={dictionary.locale.label} className="flex gap-2 text-sm">
+    <nav aria-label={dictionary.locale.label} className="locale-switcher">
       {locales.map((target) => {
         const href = pathname.replace(`/${locale}`, `/${target}`);
         const isActive = target === locale;
@@ -46,13 +46,12 @@ export function LocaleSwitcher() {
           <Link
             key={target}
             href={href}
-            className={
-              isActive
-                ? "font-medium text-slate-900"
-                : "text-slate-500 hover:text-slate-900"
-            }
+            aria-current={isActive ? "page" : undefined}
+            aria-label={dictionary.locale[target]}
+            hrefLang={target}
+            lang={target}
           >
-            {dictionary.locale[target]}
+            {target.toUpperCase()}
           </Link>
         );
       })}

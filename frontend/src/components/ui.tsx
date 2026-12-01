@@ -9,11 +9,11 @@ export function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "danger";
 }) {
-  const base = "rounded px-3 py-1.5 text-sm font-medium transition disabled:opacity-50";
+  const base = "disabled:cursor-not-allowed disabled:opacity-50";
   const variants = {
-    primary: "bg-slate-900 text-white hover:bg-slate-700",
-    secondary: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
-    danger: "bg-red-600 text-white hover:bg-red-500",
+    primary: "action-primary",
+    secondary: "action-secondary",
+    danger: "action-secondary action-danger",
   };
   return (
     <button disabled={disabled} className={`${base} ${variants[variant]} ${className}`} {...props}>
@@ -23,17 +23,18 @@ export function Button({
 }
 
 const STATUS_STYLES: Record<ObligationStatus, string> = {
-  pending: "bg-slate-100 text-slate-700",
-  in_progress: "bg-blue-100 text-blue-700",
-  submitted: "bg-amber-100 text-amber-700",
-  done: "bg-green-100 text-green-700",
+  pending: "bg-slate-100 text-slate-700 ring-slate-200",
+  in_progress: "bg-blue-50 text-blue-800 ring-blue-200",
+  submitted: "bg-amber-50 text-amber-900 ring-amber-200",
+  done: "bg-teal-50 text-teal-800 ring-teal-200",
 };
 
 export function StatusBadge({ status, label }: { status: ObligationStatus; label: string }) {
   return (
     <span
-      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}
+      className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-sm leading-tight font-semibold ring-1 ring-inset ${STATUS_STYLES[status]}`}
     >
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current opacity-70" />
       {label}
     </span>
   );

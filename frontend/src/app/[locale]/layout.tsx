@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import "../globals.css";
@@ -35,18 +36,16 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     <html lang={locale}>
       <body>
         <I18nProvider locale={locale} dictionary={dictionary}>
-          <div className="mx-auto min-h-screen max-w-5xl px-4 py-8">
-            <header className="mb-8 flex items-start justify-between gap-4 border-b border-slate-200 pb-6">
-              <div>
-                <h1 className="text-2xl font-semibold">{dictionary.app.title}</h1>
-                <p className="mt-1 text-sm text-slate-600">
-                  {dictionary.app.subtitle}
-                </p>
-              </div>
+          <header className="workspace-header">
+            <div className="workspace-width workspace-header-inner">
+              <Link href={`/${locale}`} className="workspace-brand">
+                <span className="brand-mark" aria-hidden="true"><span /></span>
+                <span>{dictionary.app.title}</span>
+              </Link>
               <LocaleSwitcher />
-            </header>
-            <main>{children}</main>
-          </div>
+            </div>
+          </header>
+          <main className="workspace-width workspace-main">{children}</main>
         </I18nProvider>
       </body>
     </html>

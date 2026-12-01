@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ObligationForm } from "@/features/obligations/form";
@@ -12,10 +13,11 @@ export default async function NewObligationPage({ params }: Props) {
   const isEs = locale === "es";
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-xl font-semibold">
+    <div className="mx-auto max-w-2xl space-y-5">
+      <Link href={`/${locale}`} className="back-link">{isEs ? "Volver al registro" : "Back to register"}</Link>
+      <h1 className="page-title">
         {isEs ? "Nueva obligación" : "New obligation"}
-      </h2>
+      </h1>
       <ObligationForm
         locale={locale}
         onSubmit={async (data) => {

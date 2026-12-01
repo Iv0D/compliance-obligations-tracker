@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ObligationForm } from "@/features/obligations/form";
@@ -20,10 +21,11 @@ export default async function EditObligationPage({ params }: Props) {
   }
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-xl font-semibold">
+    <div className="mx-auto max-w-2xl space-y-5">
+      <Link href={`/${locale}/obligations/${id}`} className="back-link">{isEs ? "Volver al detalle" : "Back to details"}</Link>
+      <h1 className="page-title">
         {isEs ? "Editar obligación" : "Edit obligation"}
-      </h2>
+      </h1>
       <ObligationForm
         locale={locale}
         obligation={obligation}

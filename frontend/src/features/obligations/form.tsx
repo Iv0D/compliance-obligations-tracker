@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Alert, Button } from "@/components/ui";
+import { getDictionary } from "@/i18n";
 import type { ObligationDetail, ObligationType } from "@/lib/types";
 
 const TYPES: ObligationType[] = [
@@ -42,6 +43,7 @@ type Props = {
 
 export function ObligationForm({ obligation, locale, onSubmit }: Props) {
   const isEs = locale === "es";
+  const typeLabels = getDictionary(isEs ? "es" : "en").obligationType;
   const [form, setForm] = useState<FormState>(buildInitial(obligation));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -63,19 +65,19 @@ export function ObligationForm({ obligation, locale, onSubmit }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <form onSubmit={handleSubmit} className="surface space-y-5 p-5 sm:p-7">
       {error && <Alert variant="error">{error}</Alert>}
 
       <LabeledField label={isEs ? "Tipo" : "Type"}>
         <select
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+          className="form-control"
           value={form.type}
           onChange={(e) => set("type", e.target.value as ObligationType)}
           required
         >
           {TYPES.map((t) => (
             <option key={t} value={t}>
-              {t.replace(/_/g, " ")}
+              {typeLabels[t]}
             </option>
           ))}
         </select>
@@ -83,7 +85,7 @@ export function ObligationForm({ obligation, locale, onSubmit }: Props) {
 
       <LabeledField label={isEs ? "Título" : "Title"}>
         <input
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+          className="form-control"
           value={form.title}
           onChange={(e) => set("title", e.target.value)}
           maxLength={255}
@@ -93,7 +95,7 @@ export function ObligationForm({ obligation, locale, onSubmit }: Props) {
 
       <LabeledField label={isEs ? "Responsable" : "Owner"}>
         <input
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+          className="form-control"
           value={form.owner}
           onChange={(e) => set("owner", e.target.value)}
           maxLength={255}
@@ -104,7 +106,7 @@ export function ObligationForm({ obligation, locale, onSubmit }: Props) {
       <LabeledField label={isEs ? "Fecha de vencimiento" : "Due date"}>
         <input
           type="date"
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+          className="form-control"
           value={form.due_date}
           onChange={(e) => set("due_date", e.target.value)}
           required
@@ -113,14 +115,14 @@ export function ObligationForm({ obligation, locale, onSubmit }: Props) {
 
       <LabeledField label={isEs ? "Tax ID de la empresa" : "Company Tax ID"}>
         <input
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+          className="form-control"
           value={form.company_tax_id}
           onChange={(e) => set("company_tax_id", e.target.value)}
           maxLength={50}
           required
         />
         {obligation && (
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-sm text-slate-600">
             {isEs
               ? `Actual (enmascarado): ${obligation.company_tax_id_masked}. Reingresá el Tax ID completo para guardar.`
               : `Current (masked): ${obligation.company_tax_id_masked}. Re-enter the full Tax ID to save.`}
@@ -130,7 +132,7 @@ export function ObligationForm({ obligation, locale, onSubmit }: Props) {
 
       <LabeledField label={isEs ? "Descripción (opcional)" : "Description (optional)"}>
         <textarea
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+          className="form-control"
           value={form.description}
           onChange={(e) => set("description", e.target.value)}
           maxLength={2000}

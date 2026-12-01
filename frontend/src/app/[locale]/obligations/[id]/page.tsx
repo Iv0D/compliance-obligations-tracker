@@ -31,21 +31,22 @@ export default async function ObligationDetailPage({ params, searchParams }: Pro
   const dictionary = getDictionary(locale);
   const STATUS_LABELS = dictionary.status;
   const isEs = locale === "es";
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
   const selfUrl = `/${locale}/obligations/${id}`;
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-4xl space-y-6">
       {/* Back */}
-      <Link href={`/${locale}`} className="text-sm text-slate-500 hover:underline">
-        ← {isEs ? "Volver al dashboard" : "Back to dashboard"}
+      <Link href={`/${locale}`} className="back-link">
+        {isEs ? "Volver al registro" : "Back to register"}
       </Link>
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold">{obligation.title}</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {obligation.type.replace(/_/g, " ")} · {isEs ? "Responsable" : "Owner"}: {obligation.owner}
+          <h1 className="page-title">{obligation.title}</h1>
+          <p className="mt-2 text-slate-600">
+            {dictionary.obligationType[obligation.type]} · {isEs ? "Responsable" : "Owner"}: {obligation.owner}
           </p>
         </div>
         <StatusBadge status={obligation.status} label={STATUS_LABELS[obligation.status]} />
@@ -54,16 +55,19 @@ export default async function ObligationDetailPage({ params, searchParams }: Pro
       {actionError && <Alert variant="error">{actionError}</Alert>}
 
       {/* Fields */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-        <Field label={isEs ? "Vencimiento" : "Due date"} value={obligation.due_date} />
-        <Field label={isEs ? "Tax ID" : "Tax ID"} value={obligation.company_tax_id_masked} />
-        <Field
-          label={isEs ? "¿Requiere documento?" : "Requires document?"}
-          value={obligation.requires_document ? (isEs ? "Sí" : "Yes") : "No"}
-        />
-        {obligation.description && (
-          <Field label={isEs ? "Descripción" : "Description"} value={obligation.description} />
-        )}
+      <section className="surface space-y-4 p-5 sm:p-6">
+        <h2 className="text-lg font-semibold">{isEs ? "Detalles" : "Details"}</h2>
+        <dl className="space-y-4">
+          <Field label={isEs ? "Vencimiento" : "Due date"} value={dateFormat.format(new Date(obligation.due_date))} />
+          <Field label="Tax ID" value={obligation.company_tax_id_masked} />
+          <Field
+            label={isEs ? "¿Requiere documento?" : "Requires document?"}
+            value={obligation.requires_document ? (isEs ? "Sí" : "Yes") : "No"}
+          />
+          {obligation.description && (
+            <Field label={isEs ? "Descripción" : "Description"} value={obligation.description} />
+          )}
+        </dl>
         {obligation.is_overdue && (
           <Alert variant="error">
             {isEs ? "Esta obligación está vencida." : "This obligation is overdue."}
@@ -73,7 +77,7 @@ export default async function ObligationDetailPage({ params, searchParams }: Pro
 
       {/* Document attachment */}
       {obligation.requires_document && !obligation.has_document && (
-        <section className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
           <p className="text-sm text-amber-800 mb-3">
             {isEs
               ? "Se requiere un documento antes de enviar."
@@ -97,17 +101,17 @@ export default async function ObligationDetailPage({ params, searchParams }: Pro
         </section>
       )}
       {obligation.has_document && (
-        <p className="text-sm text-green-700">
+        <p className="surface p-5 text-sm font-medium text-teal-800">
           ✓ {isEs ? "Documento adjunto" : "Document attached"}
         </p>
       )}
 
       {/* Valid transitions */}
       {obligation.valid_transitions.length > 0 && (
-        <section>
-          <h3 className="mb-3 text-sm font-medium text-slate-700">
+        <section className="surface p-5 sm:p-6">
+          <h2 className="mb-3 text-lg font-semibold">
             {isEs ? "Cambiar estado" : "Change status"}
-          </h3>
+          </h2>
           <div className="flex flex-wrap gap-2">
             {obligation.valid_transitions.map((target) => {
               const blocked = target === "submitted" && !obligation.can_submit;
@@ -138,7 +142,7 @@ export default async function ObligationDetailPage({ params, searchParams }: Pro
                         : undefined
                     }
                   >
-                    → {STATUS_LABELS[target]}
+                    {STATUS_LABELS[target]}
                   </Button>
                 </form>
               );
@@ -149,10 +153,10 @@ export default async function ObligationDetailPage({ params, searchParams }: Pro
 
       {/* Audit trail */}
       {obligation.audit_events.length > 0 && (
-        <section>
-          <h3 className="mb-3 text-sm font-medium text-slate-700">
+        <section className="surface p-5 sm:p-6">
+          <h2 className="mb-3 text-lg font-semibold">
             {isEs ? "Historial" : "History"}
-          </h3>
+          </h2>
           <ol className="space-y-2">
             {obligation.audit_events.map((event, i) => (
               <li key={i} className="text-sm text-slate-600">
@@ -172,7 +176,7 @@ export default async function ObligationDetailPage({ params, searchParams }: Pro
       <div className="flex gap-3 border-t border-slate-200 pt-6">
         <Link
           href={`/${locale}/obligations/${id}/edit`}
-          className="rounded border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="action-secondary"
         >
           {isEs ? "Editar" : "Edit"}
         </Link>
@@ -193,9 +197,9 @@ export default async function ObligationDetailPage({ params, searchParams }: Pro
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex gap-2 text-sm">
-      <span className="w-40 shrink-0 text-slate-500">{label}</span>
-      <span className="text-slate-900">{value}</span>
+    <div className="grid gap-1 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]">
+      <dt className="font-medium text-slate-600">{label}</dt>
+      <dd className="wrap-anywhere text-slate-900">{value}</dd>
     </div>
   );
 }
